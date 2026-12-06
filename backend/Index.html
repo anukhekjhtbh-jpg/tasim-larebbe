@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ניהול — טסים לרבי!</title>
+<style>
+body{margin:0;background:#f2f6ff;color:#17243b;font-family:Arial,sans-serif}.wrap{max-width:760px;margin:35px auto;padding:18px}.card{background:#fff;border:1px solid #dce6f5;border-radius:20px;padding:24px;box-shadow:0 12px 32px #173b7014}h1{color:#17366c}label{display:block;margin:14px 0 6px}input,button{font:inherit;padding:12px;border-radius:10px}input{width:100%;box-sizing:border-box;border:1px solid #cbd8eb}button{border:0;background:#2456a6;color:#fff;font-weight:bold;cursor:pointer;margin-top:12px}.muted{color:#71809a}.hidden{display:none}.status{margin-top:14px;padding:12px;border-radius:10px;background:#eef4ff;white-space:pre-wrap}
+</style></head>
+<body><main class="wrap"><section class="card">
+<h1>✈️ טסים לרבי! — אזור מנהל</h1>
+<div id="loginBox"><p>התחברות למנהל</p><label for="password">סיסמת מנהל</label><input id="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="הקלד סיסמה"><button onclick="login()">כניסה לניהול</button></div>
+<div id="adminBox" class="hidden"><h2>התחברת בהצלחה 🔐</h2><p>החיבור לשרת מאומת. מסד הנתונים וההרשאות מוכנים לשילוב במסכי העריכה המלאים.</p><button onclick="logout()">יציאה</button></div>
+<div id="status" class="status" role="status">יש להריץ פעם אחת setupTripSystem בעורך Apps Script כדי ליצור את מסד הנתונים ולהגדיר את הסיסמה הראשונית.</div>
+<p class="muted">הסיסמה אינה נשמרת בקובצי האתר. האימות מתבצע בשרת.</p>
+</section></main><script>
+let token='';
+function status(t){document.getElementById('status').textContent=t}
+function login(){
+ const p=document.getElementById('password').value;
+ google.script.run.withSuccessHandler(r=>{
+  if(r.ok){token=r.token;document.getElementById('loginBox').classList.add('hidden');document.getElementById('adminBox').classList.remove('hidden');status('התחברת בהצלחה. תוקף ההתחברות: עד 6 שעות.')}
+  else status(r.message||'לא ניתן להתחבר');
+ }).withFailureHandler(e=>status(e.message)).loginAdmin(p);
+}
+function logout(){
+ google.script.run.withSuccessHandler(()=>{
+  token='';document.getElementById('loginBox').classList.remove('hidden');document.getElementById('adminBox').classList.add('hidden');document.getElementById('password').value='';status('יצאת מאזור הניהול');
+ }).logoutAdmin(token);
+}
+</script></body></html>
