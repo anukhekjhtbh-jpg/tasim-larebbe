@@ -1,0 +1,2 @@
+// ממשק ניהול הדגמה בלבד. אין כאן אימות מאובטח; יש להעביר הרשאות לשרת לפני שימוש אמיתי.
+document.getElementById('adminSave')?.addEventListener('click',()=>{const data={title:document.getElementById('adminTitle').value,subtitle:document.getElementById('adminSubtitle').value,unlock:document.getElementById('adminUnlock').value};localStorage.setItem('tasimAdminDraft',JSON.stringify(data));document.getElementById('adminStatus').textContent='ההגדרות נשמרו בדפדפן הזה בלבד. לחיבור קבוצתי נדרש שרת והרשאת מנהל מאובטחת.'});
