@@ -4,27 +4,72 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול — טסים לרבי!</title>
 <style>
-body{margin:0;background:#f2f6ff;color:#17243b;font-family:Arial,sans-serif}.wrap{max-width:760px;margin:35px auto;padding:18px}.card{background:#fff;border:1px solid #dce6f5;border-radius:20px;padding:24px;box-shadow:0 12px 32px #173b7014}h1{color:#17366c}label{display:block;margin:14px 0 6px}input,button{font:inherit;padding:12px;border-radius:10px}input{width:100%;box-sizing:border-box;border:1px solid #cbd8eb}button{border:0;background:#2456a6;color:#fff;font-weight:bold;cursor:pointer;margin-top:12px}.muted{color:#71809a}.hidden{display:none}.status{margin-top:14px;padding:12px;border-radius:10px;background:#eef4ff;white-space:pre-wrap}
+:root{--navy:#10264d;--blue:#2456a6;--line:#dce6f5;--muted:#71809a}
+*{box-sizing:border-box}body{margin:0;background:#f2f6ff;color:#17243b;font-family:Arial,sans-serif}.wrap{max-width:1050px;margin:28px auto;padding:16px}.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:15px;box-shadow:0 10px 28px #173b7010}h1,h2{color:var(--navy)}label{display:block;margin:12px 0 6px;font-weight:bold}input,select,textarea,button{font:inherit;border-radius:10px;padding:11px}input,select,textarea{width:100%;border:1px solid #cbd8eb;background:white}textarea{min-height:250px;direction:ltr;text-align:left;font-family:monospace}button{border:0;background:var(--blue);color:white;font-weight:bold;cursor:pointer;margin:8px 0 0 6px}.secondary{background:#eaf1fc;color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.hidden{display:none!important}.muted{color:var(--muted)}.status{background:#eef4ff;border-radius:10px;padding:12px;margin-top:12px;white-space:pre-wrap}.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}.tabs button{margin:0}.hint{font-size:13px;color:var(--muted);line-height:1.6}
 </style></head>
-<body><main class="wrap"><section class="card">
-<h1>✈️ טסים לרבי! — אזור מנהל</h1>
-<div id="loginBox"><p>התחברות למנהל</p><label for="password">סיסמת מנהל</label><input id="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="הקלד סיסמה"><button onclick="login()">כניסה לניהול</button></div>
-<div id="adminBox" class="hidden"><h2>התחברת בהצלחה 🔐</h2><p>החיבור לשרת מאומת. מסד הנתונים וההרשאות מוכנים לשילוב במסכי העריכה המלאים.</p><button onclick="logout()">יציאה</button></div>
-<div id="status" class="status" role="status">יש להריץ פעם אחת setupTripSystem בעורך Apps Script כדי ליצור את מסד הנתונים ולהגדיר את הסיסמה הראשונית.</div>
-<p class="muted">הסיסמה אינה נשמרת בקובצי האתר. האימות מתבצע בשרת.</p>
-</section></main><script>
-let token='';
+<body><main class="wrap">
+<section class="card"><h1>✈️ טסים לרבי! — מרכז ניהול</h1><p class="muted">רק מנהל מאומת יכול לשנות את הגדרות האתר ואת התוכן המשותף.</p>
+<div id="loginBox"><label for="password">סיסמת מנהל</label><input id="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="הקלד סיסמה"><button onclick="login()">כניסה לניהול</button></div>
+<div id="dashboard" class="hidden">
+<div class="tabs"><button onclick="showPanel('settingsPanel')">הגדרות</button><button onclick="showPanel('dataPanel')">תוכן ורשימות</button><button onclick="showPanel('securityPanel')">אבטחה</button><button class="secondary" onclick="logout()">יציאה</button></div>
+<section id="settingsPanel" class="card">
+<h2>הגדרות האתר והספירה לאחור</h2><div class="grid">
+<div><label>שם האתר</label><input id="siteTitle"></div>
+<div><label>כותרת ראשית</label><input id="heroTitle"></div>
+<div><label>תאריך ושעת יעד</label><input id="flightDate" type="datetime-local"></div>
+<div><label>פתיחת מזוודה גדולה — ימים לפני</label><input id="unlockSuitcase" type="number" min="0"></div>
+<div><label>פתיחת טרולי — ימים לפני</label><input id="unlockTrolley" type="number" min="0"></div>
+<div><label>פתיחת תיק גב — ימים לפני</label><input id="unlockBackpack" type="number" min="0"></div>
+</div><button onclick="saveSettings()">שמירת הגדרות</button>
+<p class="hint">אפשר לשנות את תאריך היעד ואת מועדי פתיחת האריזה. שעת ההמראה לא הוגדרה עדיין, ולכן יש להזין אותה רק לאחר אימות.</p>
+</section>
+<section id="dataPanel" class="card hidden">
+<h2>ניהול תוכן ורשימות</h2><label for="tableName">בחר אזור לעריכה</label>
+<select id="tableName" onchange="loadTable()">
+<option value="Packing">רשימות אריזה</option><option value="Calendar">לוח 60 הימים ומשימות</option><option value="Challenges">אתגרי חברים</option><option value="Surprises">הפתעות יומיות</option><option value="Route">מסלול ותחנות</option><option value="Assets">תמונות וקבצים</option><option value="Budget">תקציב</option>
+</select>
+<p class="hint">כאן אפשר לערוך את כל הרשומות באזור שנבחר. הנתונים מוצגים כ-JSON כדי לאפשר למנהל להוסיף, לשנות ולמחוק פריטים; בהמשך נחליף זאת בטפסים חזותיים פשוטים.</p>
+<textarea id="tableJson" spellcheck="false"></textarea><button onclick="saveTable()">שמירת התוכן</button><button class="secondary" onclick="loadTable()">טעינה מחדש</button>
+</section>
+<section id="securityPanel" class="card hidden">
+<h2>אבטחת מנהל</h2><label for="newPassword">החלפת סיסמה (לפחות 4 ספרות)</label><input id="newPassword" type="password" inputmode="numeric" autocomplete="new-password"><button onclick="changePassword()">עדכון סיסמה</button>
+<p class="hint">הסיסמה נשמרת בצד השרת כ-hash עם salt. אין לשתף אותה עם משתתפים. מומלץ לבחור בהמשך סיסמה ארוכה יותר מ-7707.</p>
+</section>
+</div><div id="status" class="status" role="status">יש להריץ פעם אחת setupTripSystem בעורך Apps Script כדי ליצור את הגיליון ולהגדיר את סיסמת המנהל הראשונית.</div>
+</section></main>
+<script>
+let token='',data={};
 function status(t){document.getElementById('status').textContent=t}
 function login(){
  const p=document.getElementById('password').value;
  google.script.run.withSuccessHandler(r=>{
-  if(r.ok){token=r.token;document.getElementById('loginBox').classList.add('hidden');document.getElementById('adminBox').classList.remove('hidden');status('התחברת בהצלחה. תוקף ההתחברות: עד 6 שעות.')}
-  else status(r.message||'לא ניתן להתחבר');
+  if(!r.ok){status(r.message||'לא ניתן להתחבר');return}
+  token=r.token;document.getElementById('loginBox').classList.add('hidden');document.getElementById('dashboard').classList.remove('hidden');status('התחברת בהצלחה. ההרשאה תקפה עד 6 שעות.');
+  google.script.run.withSuccessHandler(d=>{data=d;fillSettings();loadTable()}).withFailureHandler(e=>status(e.message)).getPublicData();
  }).withFailureHandler(e=>status(e.message)).loginAdmin(p);
 }
+function showPanel(id){['settingsPanel','dataPanel','securityPanel'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id))}
+function fillSettings(){
+ const s=data.settings||{};document.getElementById('siteTitle').value=s.siteTitle||'טסים לרבי!';document.getElementById('heroTitle').value=s.heroTitle||'עוד מעט טסים לרבי!';
+ const date=s.flightDate||'2027-02-05T00:00:00+02:00';document.getElementById('flightDate').value=String(date).slice(0,16);
+ const u=s.packingUnlockDays||{suitcase:6,trolley:4,backpack:1};document.getElementById('unlockSuitcase').value=u.suitcase??6;document.getElementById('unlockTrolley').value=u.trolley??4;document.getElementById('unlockBackpack').value=u.backpack??1;
+}
+function saveSettings(){
+ const updates={siteTitle:document.getElementById('siteTitle').value,heroTitle:document.getElementById('heroTitle').value,flightDate:document.getElementById('flightDate').value,packingUnlockDays:{suitcase:Number(document.getElementById('unlockSuitcase').value),trolley:Number(document.getElementById('unlockTrolley').value),backpack:Number(document.getElementById('unlockBackpack').value),departure:0}};
+ google.script.run.withSuccessHandler(()=>{status('ההגדרות נשמרו בהצלחה.');google.script.run.withSuccessHandler(d=>{data=d;fillSettings()}).getPublicData()}).withFailureHandler(e=>status(e.message)).saveAdminSettings(token,updates);
+}
+function loadTable(){const k=document.getElementById('tableName').value;document.getElementById('tableJson').value=JSON.stringify(data[k.charAt(0).toLowerCase()+k.slice(1)]||[],null,2)}
+function saveTable(){
+ const k=document.getElementById('tableName').value;let rows;
+ try{rows=JSON.parse(document.getElementById('tableJson').value);if(!Array.isArray(rows))throw new Error('צריך להזין מערך של רשומות')}
+ catch(e){status('JSON לא תקין: '+e.message);return}
+ google.script.run.withSuccessHandler(()=>{status('התוכן נשמר.');google.script.run.withSuccessHandler(d=>{data=d;loadTable()}).getPublicData()}).withFailureHandler(e=>status(e.message)).saveAdminRows(token,k,rows);
+}
+function changePassword(){
+ const p=document.getElementById('newPassword').value;
+ google.script.run.withSuccessHandler(()=>{document.getElementById('newPassword').value='';status('הסיסמה עודכנה. בפעם הבאה יש להתחבר עם הסיסמה החדשה.')}).withFailureHandler(e=>status(e.message)).changeAdminPassword(token,p);
+}
 function logout(){
- google.script.run.withSuccessHandler(()=>{
-  token='';document.getElementById('loginBox').classList.remove('hidden');document.getElementById('adminBox').classList.add('hidden');document.getElementById('password').value='';status('יצאת מאזור הניהול');
- }).logoutAdmin(token);
+ google.script.run.withSuccessHandler(()=>{token='';document.getElementById('dashboard').classList.add('hidden');document.getElementById('loginBox').classList.remove('hidden');document.getElementById('password').value='';status('יצאת מאזור הניהול.')}).logoutAdmin(token);
 }
 </script></body></html>
