@@ -161,7 +161,7 @@ function settings_(ss) {
 function objects_(sh) {
   const v = sh.getDataRange().getValues();
   return v.length < 2 ? [] : v.slice(1).filter(r => r.some(x => x !== '')).map(r => {
-    const o = {}; v[0].forEach((k,i) => o[k] = r[i]); return o;
+    const o = {}; v[0].forEach((k,i) => o[k] = r[i] instanceof Date ? r[i].toISOString() : r[i]); return o;
   });
 }
 function hash_(salt,value) {
