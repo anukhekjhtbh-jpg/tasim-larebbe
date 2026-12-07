@@ -1,6 +1,15 @@
 const APP = { title: 'טסים לרבי!', sessionSeconds: 21600, maxAttempts: 5, lockSeconds: 900 };
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.api === 'public') {
+    const callback = String(e.parameter.callback || '');
+    const payload = JSON.stringify(getPublicData()).replace(/</g, '\\u003c');
+    if (callback && /^[A-Za-z_$][0-9A-Za-z_$\\.]*$/.test(callback)) {
+      return ContentService.createTextOutput(callback + '(' + payload + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
+  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(APP.title + ' — ניהול')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
