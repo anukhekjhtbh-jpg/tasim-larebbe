@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10264d">
+<title>האזור האישי — טסים לרבי!</title>
+<style>
+:root{--navy:#10264d;--blue:#2456a6;--line:#dce6f5;--muted:#71809a}
+*{box-sizing:border-box}body{margin:0;background:#f2f6ff;color:#17243b;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,var(--navy),var(--blue));color:white;padding:25px 18px;text-align:center}
+h1{margin:0 0 8px}.wrap{max-width:850px;margin:24px auto;padding:0 14px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 10px 28px #173b7010}
+label{display:block;font-weight:bold;margin:12px 0 6px}input,textarea,button{font:inherit;border-radius:10px;padding:12px}
+input,textarea{width:100%;border:1px solid #cbd8eb}textarea{min-height:170px;resize:vertical}
+button{border:0;background:var(--blue);color:white;font-weight:bold;cursor:pointer;margin:10px 0 0 6px}
+.secondary{background:#eaf1fc;color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.hidden{display:none!important}.muted{color:var(--muted);line-height:1.6}.status{background:#eef4ff;border-radius:10px;padding:12px;margin-top:12px;white-space:pre-wrap}
+.task{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);font-weight:normal;margin:0}
+.task input{width:20px;height:20px}.topline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+small{color:var(--muted)}.privacy{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><h1>✈️ טסים לרבי! — האזור האישי</h1><div>ההתקדמות והיומן הפרטיים שלך</div></header>
+<main class="wrap">
+<section id="loginCard" class="card">
+<h2>כניסה לחשבון</h2>
+<p class="muted">הקלד את השם והקוד האישי שקיבלת מהמנהל.</p>
+<label for="firstName">שם פרטי</label><input id="firstName" autocomplete="given-name" maxlength="60">
+<label for="lastName">שם משפחה</label><input id="lastName" autocomplete="family-name" maxlength="60">
+<label for="accessCode">קוד אישי</label><input id="accessCode" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12">
+<button id="loginButton" onclick="login()">כניסה לאזור האישי</button>
+<div id="loginStatus" class="status" role="status">הקוד האישי צריך להכיל 8 עד 12 ספרות.</div>
+</section>
+<section id="account" class="hidden">
+<div class="card">
+<div class="topline"><div><h2 id="welcome" style="margin:0"></h2><small>מחובר לחשבון האישי שלך</small></div><button class="secondary" onclick="logout()">יציאה מהחשבון</button></div>
+<p class="privacy">🔒 רק החשבון שלך יכול לקרוא ולעדכן את ההתקדמות ואת היומן שמוצגים כאן. ההתחברות פגה אוטומטית לאחר 6 שעות.</p>
+</div>
+<div class="card">
+<h2>🎒 ההתקדמות האישית שלי</h2>
+<p class="muted">סמן מה כבר הכנת. הסימונים נשמרים בחשבון שלך, ולא במחשב בלבד.</p>
+<div id="tasks"></div>
+</div>
+<div class="card">
+<h2>📔 היומן האישי שלי</h2>
+<p class="muted">אפשר לכתוב כאן מחשבות, חוויות וציפיות לקראת הנסיעה. היומן נשמר בחשבון שלך.</p>
+<textarea id="journal" maxlength="20000" placeholder="מה אני מצפה מהנסיעה? מה אני רוצה לזכור?"></textarea>
+<button onclick="saveJournal()">שמירת היומן</button>
+<div id="journalStatus" class="status" role="status">היומן נטען לאחר הכניסה.</div>
+</div>
+</section>
+</main>
+<script>
+let sessionToken='';
+const taskItems=[
+ ['passport','דרכון ומסמכי נסיעה'],
+ ['tefillin','תפילין וסידור'],
+ ['suitcase','המזוודה הגדולה מוכנה'],
+ ['trolley','הטרולי מוכן'],
+ ['backpack','תיק הגב מוכן'],
+ ['chargers','טלפון, מטענים ואוזניות'],
+ ['wallet','ארנק וכסף'],
+ ['clothes','בגדים וכלי רחצה'],
+ ['snacks','חטיפים וכרית צוואר בתיק הגב'],
+ ['finalCheck','בדיקה אחרונה לפני היציאה']
+];
+function showStatus(id,msg){document.getElementById(id).textContent=msg}
+function login(){
+ const first=document.getElementById('firstName').value.trim();
+ const last=document.getElementById('lastName').value.trim();
+ const code=document.getElementById('accessCode').value.trim();
+ if(!first||!last||!code){showStatus('loginStatus','צריך למלא שם פרטי, שם משפחה וקוד אישי.');return}
+ const btn=document.getElementById('loginButton');btn.disabled=true;btn.textContent='מתחבר...';
+ google.script.run.withSuccessHandler(r=>{
+  btn.disabled=false;btn.textContent='כניסה לאזור האישי';
+  if(!r||!r.ok){showStatus('loginStatus',r&&r.message?r.message:'לא ניתן להתחבר.');return}
+  sessionToken=r.token;
+  document.getElementById('loginCard').classList.add('hidden');
+  document.getElementById('account').classList.remove('hidden');
+  document.getElementById('welcome').textContent='שלום, '+r.participant.firstName+' '+r.participant.lastName+' 👋';
+  loadPrivateData();
+ }).withFailureHandler(e=>{btn.disabled=false;btn.textContent='כניסה לאזור האישי';showStatus('loginStatus',e.message||'אירעה שגיאה.')}).loginParticipant(first,last,code);
+}
+function loadPrivateData(){
+ google.script.run.withSuccessHandler(data=>{
+  if(!data||!data.ok){logout();return}
+  renderTasks(data.progress||{});
+  document.getElementById('journal').value=data.journal||'';
+  showStatus('journalStatus','היומן האישי נטען.');
+ }).withFailureHandler(e=>{showStatus('journalStatus',e.message||'לא ניתן לטעון נתונים.');if(String(e.message||'').includes('ההתחברות פגה'))logout()}).getParticipantData(sessionToken);
+}
+function renderTasks(progress){
+ const root=document.getElementById('tasks');root.innerHTML='';
+ taskItems.forEach(([key,label])=>{
+  const row=document.createElement('label');row.className='task';
+  const box=document.createElement('input');box.type='checkbox';box.checked=!!progress[key];
+  const text=document.createElement('span');text.textContent=label;
+  box.addEventListener('change',()=>{
+   box.disabled=true;
+   google.script.run.withSuccessHandler(()=>{box.disabled=false}).withFailureHandler(e=>{box.checked=!box.checked;box.disabled=false;showStatus('journalStatus',e.message||'לא ניתן לשמור את הסימון.')}).saveParticipantProgress(sessionToken,key,box.checked);
+  });
+  row.append(box,text);root.append(row);
+ });
+}
+function saveJournal(){
+ const content=document.getElementById('journal').value;
+ google.script.run.withSuccessHandler(()=>showStatus('journalStatus','היומן נשמר בהצלחה.')).withFailureHandler(e=>showStatus('journalStatus',e.message||'לא ניתן לשמור את היומן.')).saveParticipantJournal(sessionToken,content);
+}
+function logout(){
+ const t=sessionToken;sessionToken='';
+ document.getElementById('account').classList.add('hidden');
+ document.getElementById('loginCard').classList.remove('hidden');
+ document.getElementById('accessCode').value='';
+ if(t)google.script.run.logoutParticipant(t);
+ showStatus('loginStatus','יצאת מהחשבון. כדי להיכנס שוב, הזן את הפרטים שלך.');
+}
+</script>
+</body>
+</html>
