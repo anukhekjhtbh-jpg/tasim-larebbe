@@ -43,11 +43,12 @@ function setupTripSystem() {
 
   if (!props.getProperty('ADMIN_PASSWORD_HASH')) {
     const ui = SpreadsheetApp.getUi();
-    const answer = ui.prompt('הגדרת סיסמת מנהל','הזן את הסיסמה הראשונית 7707',ui.ButtonSet.OK_CANCEL);
+    const answer = ui.prompt('הגדרת סיסמת מנהל','הזן את הסיסמה הראשונית שבחרת. בפרויקט הזה יש להזין: 7707',ui.ButtonSet.OK_CANCEL);
     if (answer.getSelectedButton() !== ui.Button.OK) return;
-    if (answer.getResponseText() !== '7707') throw new Error('הסיסמה שהוזנה אינה 7707.');
+    const initialPassword = answer.getResponseText();
+    if (!initialPassword) throw new Error('לא הוזנה סיסמה.');
     const salt = Utilities.getUuid();
-    props.setProperties({ADMIN_PASSWORD_SALT:salt,ADMIN_PASSWORD_HASH:hash_(salt,'7707')});
+    props.setProperties({ADMIN_PASSWORD_SALT:salt,ADMIN_PASSWORD_HASH:hash_(salt,initialPassword)});
   }
   Logger.log('ההקמה הושלמה. גיליון הנתונים: ' + ss.getUrl());
 }
