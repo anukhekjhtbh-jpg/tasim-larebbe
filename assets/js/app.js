@@ -1,8 +1,9 @@
 (() => {
 const defaults=window.TRIP_DEFAULTS;const participantId=sessionStorage.getItem('tripParticipantId')||'unknown';const stateKey='tasimState:'+participantId;const state=JSON.parse(localStorage.getItem(stateKey)||'{}');
 const save=()=>localStorage.setItem(stateKey,JSON.stringify(state));const $=id=>document.getElementById(id);
-function showAccount(participant){const el=$('accountName');if(el&&participant)el.textContent='שלום, '+participant.firstName+' '+participant.lastName}
-showAccount({firstName:document.documentElement.dataset.participantName||'' ,lastName:''});
+function showAccount(participant){const el=$('accountName');if(el&&participant){const name=participant.firstName&&participant.lastName?participant.firstName+' '+participant.lastName:(participant.firstName||'');el.textContent=name?'שלום, '+name:'מחובר'}}
+const initialName=document.documentElement.dataset.participantName||'';
+if(initialName)showAccount({firstName:initialName});
 window.addEventListener('trip-auth-ready',e=>showAccount(e.detail));
 const logoutButton=$('logoutButton');
 if(logoutButton)logoutButton.addEventListener('click',()=>{
