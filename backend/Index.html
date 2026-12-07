@@ -20,7 +20,10 @@
 <div><label>פתיחת מזוודה גדולה — ימים לפני</label><input id="unlockSuitcase" type="number" min="0"></div>
 <div><label>פתיחת טרולי — ימים לפני</label><input id="unlockTrolley" type="number" min="0"></div>
 <div><label>פתיחת תיק גב — ימים לפני</label><input id="unlockBackpack" type="number" min="0"></div>
-</div><button onclick="saveSettings()">שמירת הגדרות</button>
+</div>
+<h3>הצגת חלוניות באתר</h3><p class="hint">כבה חלונית כדי להסתיר אותה מהתפריט ומהאתר. אפשר להחזיר אותה בכל זמן; הנתונים לא נמחקים.</p>
+<div class="grid" id="featureControls"></div>
+<button onclick="saveSettings()">שמירת הגדרות</button>
 <p class="hint">אפשר לשנות את תאריך היעד ואת מועדי פתיחת האריזה. שעת ההמראה לא הוגדרה עדיין, ולכן יש להזין אותה רק לאחר אימות.</p>
 </section>
 <section id="dataPanel" class="card hidden">
@@ -53,9 +56,13 @@ function fillSettings(){
  const s=data.settings||{};document.getElementById('siteTitle').value=s.siteTitle||'טסים לרבי!';document.getElementById('heroTitle').value=s.heroTitle||'עוד מעט טסים לרבי!';
  const date=s.flightDate||'2027-02-05T00:00:00+02:00';document.getElementById('flightDate').value=String(date).slice(0,16);
  const u=s.packingUnlockDays||{suitcase:6,trolley:4,backpack:1};document.getElementById('unlockSuitcase').value=u.suitcase??6;document.getElementById('unlockTrolley').value=u.trolley??4;document.getElementById('unlockBackpack').value=u.backpack??1;
+ const labels={home:'בית',days:'לוח הימים',packing:'הכנות ואריזה',exit:'יוצאים מהבית',route:'המסלול',surprise:'הפתעה יומית',challenges:'אתגרי חברים',flight:'סימולטור טיסה',budget:'תקציב',weight:'משקל מזוודות',achievements:'הישגים',journal:'היומן שלי'};
+ const f=Object.assign({},Object.fromEntries(Object.keys(labels).map(k=>[k,true])),s.features||{});
+ document.getElementById('featureControls').innerHTML=Object.keys(labels).map(k=>'<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-feature="'+k+'" '+(f[k]?'checked':'')+' style="width:auto"> '+labels[k]+'</label>').join('');
 }
 function saveSettings(){
- const updates={siteTitle:document.getElementById('siteTitle').value,heroTitle:document.getElementById('heroTitle').value,flightDate:document.getElementById('flightDate').value,packingUnlockDays:{suitcase:Number(document.getElementById('unlockSuitcase').value),trolley:Number(document.getElementById('unlockTrolley').value),backpack:Number(document.getElementById('unlockBackpack').value),departure:0}};
+ const updates={siteTitle:document.getElementById('siteTitle').value,heroTitle:document.getElementById('heroTitle').value,flightDate:document.getElementById('flightDate').value,packingUnlockDays:{suitcase:Number(document.getElementById('unlockSuitcase').value),trolley:Number(document.getElementById('unlockTrolley').value),backpack:Number(document.getElementById('unlockBackpack').value),departure:0},
+ features:Object.fromEntries([...document.querySelectorAll('[data-feature]')].map(x=>[x.dataset.feature,x.checked]))};
  google.script.run.withSuccessHandler(()=>{status('ההגדרות נשמרו בהצלחה.');google.script.run.withSuccessHandler(d=>{data=d;fillSettings()}).getPublicData()}).withFailureHandler(e=>status(e.message)).saveAdminSettings(token,updates);
 }
 function loadTable(){const k=document.getElementById('tableName').value;document.getElementById('tableJson').value=JSON.stringify(data[k.charAt(0).toLowerCase()+k.slice(1)]||[],null,2)}
