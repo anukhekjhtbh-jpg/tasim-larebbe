@@ -156,7 +156,7 @@ function createParticipant(token,firstName,lastName,accessCode) {
   requireAdmin_(token);
   firstName=cleanName_(firstName); lastName=cleanName_(lastName); accessCode=String(accessCode||'').trim();
   if(!firstName||!lastName) throw new Error('יש להזין שם פרטי ושם משפחה.');
-  if(!/^\d{8,12}$/.test(accessCode)) throw new Error('הקוד האישי חייב להכיל 6 עד 12 ספרות.');
+  if(!/^\d{8,12}$/.test(accessCode)) throw new Error('הקוד האישי חייב להכיל 8 עד 12 ספרות.');
   const sh=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']);
   const rows=sh.getDataRange().getValues();
   if(rows.slice(1).some(r=>cleanName_(r[1]).toLowerCase()===firstName.toLowerCase()&&cleanName_(r[2]).toLowerCase()===lastName.toLowerCase())) throw new Error('כבר קיים משתתף עם השם הזה.');
@@ -167,7 +167,7 @@ function createParticipant(token,firstName,lastName,accessCode) {
 }
 function resetParticipantCode(token,participantId,newCode) {
   requireAdmin_(token); newCode=String(newCode||'').trim();
-  if(!/^\d{8,12}$/.test(newCode)) throw new Error('הקוד האישי חייב להכיל 6 עד 12 ספרות.');
+  if(!/^\d{8,12}$/.test(newCode)) throw new Error('הקוד האישי חייב להכיל 8 עד 12 ספרות.');
   const sh=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']), rows=sh.getDataRange().getValues();
   const i=rows.findIndex((r,n)=>n>0&&String(r[0])===String(participantId));
   if(i<1) throw new Error('המשתתף לא נמצא.');
