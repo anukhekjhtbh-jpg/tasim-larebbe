@@ -165,6 +165,37 @@ function createParticipant(token,firstName,lastName,accessCode) {
   audit_('יצירת משתתף',firstName+' '+lastName);
   return {ok:true,participantId:id};
 }
+function registerParticipant(firstName,lastName,accessCode,confirmCode) {
+  firstName=cleanName_(firstName); lastName=cleanName_(lastName);
+  accessCode=String(accessCode||'').trim(); confirmCode=String(confirmCode||'').trim();
+  if(!firstName||!lastName) throw new Error('יש להזין שם פרטי ושם משפחה.');
+  if(!/^\\d{8,12}$/.test(accessCode)) throw new Error('הקוד האישי חייב להכיל 8 עד 12 ספרות.');
+  if(accessCode!==confirmCode) throw new Error('שני הקודים אינם זהים. בדקו והקלידו שוב.');
+  const cache=CacheService.getScriptCache();
+  const signupKey='signup-'+hashToken_((firstName+'|'+lastName).toLowerCase());
+  if(cache.get(signupKey+'-lock')) throw new Error('בוצעו יותר מדי ניסיונות הרשמה בשם הזה. נסו שוב בעוד 15 דקות.');
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']);
+    const rows=sh.getDataRange().getValues();
+    if(rows.slice(1).some(r=>cleanName_(r[1]).toLowerCase()===firstName.toLowerCase()&&cleanName_(r[2]).toLowerCase()===lastName.toLowerCase())) {
+      const n=Number(cache.get(signupKey+'-n')||0)+1;
+      cache.put(signupKey+'-n',String(n),APP.lockSeconds);
+      if(n>=APP.maxAttempts){cache.put(signupKey+'-lock','1',APP.lockSeconds);cache.remove(signupKey+'-n');}
+      throw new Error('כבר קיים חשבון בשם המלא הזה. נסו להתחבר, או פנו למנהל אם זה החשבון שלכם.');
+    }
+    const id=Utilities.getUuid(),salt=Utilities.getUuid(),codeHash=participantCodeHash_(salt,accessCode);
+    sh.appendRow([id,firstName,lastName,salt,codeHash,true,new Date()]);
+    audit_('הרשמה עצמית',firstName+' '+lastName);
+    cache.remove(signupKey+'-n');cache.remove(signupKey+'-lock');
+    const token=Utilities.getUuid()+Utilities.getUuid();
+    cache.put('part-session-'+hashToken_(token),id+'|'+codeHash,APP.sessionSeconds);
+    return {ok:true,token:token,expiresIn:APP.sessionSeconds,participant:{firstName:firstName,lastName:lastName}};
+  } finally {
+    lock.releaseLock();
+  }
+}
 function resetParticipantCode(token,participantId,newCode) {
   requireAdmin_(token); newCode=String(newCode||'').trim();
   if(!/^\d{8,12}$/.test(newCode)) throw new Error('הקוד האישי חייב להכיל 8 עד 12 ספרות.');
