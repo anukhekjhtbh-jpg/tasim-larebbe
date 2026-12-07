@@ -182,11 +182,20 @@ function loginParticipant(firstName,lastName,accessCode) {
   if(cache.get(lock)) return {ok:false,message:'יותר מדי ניסיונות. נסו שוב בעוד 15 דקות.'};
   const rows=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']).getDataRange().getValues();
   const r=rows.slice(1).find(x=>cleanName_(x[1]).toLowerCase()===firstName.toLowerCase()&&cleanName_(x[2]).toLowerCase()===lastName.toLowerCase());
-  if(!r||!(r[5]===true||String(r[5]).toLowerCase()==='true')||!equal_(String(r[4]),participantCodeHash_(String(r[3]),accessCode))){
+  const currentHash=r?String(r[4]):'';
+  const newHash=r?participantCodeHash_(String(r[3]),accessCode):'';
+  const legacyHash=r?hash_(String(r[3]),accessCode):'';
+  const valid=r&&(equal_(currentHash,newHash)||equal_(currentHash,legacyHash));
+  if(!valid||!(r[5]===true||String(r[5]).toLowerCase()==='true')){
     const k=lock+'-n',n=Number(cache.get(k)||0)+1;cache.put(k,String(n),APP.lockSeconds);if(n>=APP.maxAttempts){cache.put(lock,'1',APP.lockSeconds);cache.remove(k);}
     return {ok:false,message:'פרטי ההתחברות אינם נכונים או שהחשבון אינו פעיל.'};
   }
-  cache.remove(lock+'-n');const t=Utilities.getUuid()+Utilities.getUuid();cache.put('part-session-'+hashToken_(t),String(r[0])+'|'+String(r[4]),APP.sessionSeconds);
+  // Migrate older salted SHA-256 records to a server-secret HMAC on successful login.
+  if(!equal_(currentHash,newHash)){
+    const rowIndex=rows.findIndex(x=>String(x[0])===String(r[0]))+1;
+    ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']).getRange(rowIndex,5).setValue(newHash);
+  }
+  cache.remove(lock+'-n');const t=Utilities.getUuid()+Utilities.getUuid();cache.put('part-session-'+hashToken_(t),String(r[0])+'|'+newHash,APP.sessionSeconds);
   return {ok:true,token:t,expiresIn:APP.sessionSeconds,participant:{firstName:String(r[1]),lastName:String(r[2])}};
 }
 function logoutParticipant(t){if(t)CacheService.getScriptCache().remove('part-session-'+hashToken_(String(t)));return {ok:true};}
@@ -228,7 +237,7 @@ function cleanName_(v){return String(v||'').trim().replace(/\s+/g,' ').slice(0,6
 function changeAdminPassword(token,newPassword) {
   requireAdmin_(token);
   const password = String(newPassword || '');
-  if (!/^\d{4,}$/.test(password)) throw new Error('הסיסמה חייבת להכיל לפחות 4 ספרות.');
+  if (password.length < 12 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) throw new Error('בחר סיסמה באורך 12 תווים לפחות, עם אותיות ומספרים.');
   const salt = Utilities.getUuid();
   PropertiesService.getScriptProperties().setProperties({ADMIN_PASSWORD_SALT:salt,ADMIN_PASSWORD_HASH:hash_(salt,password)});
   audit_('שינוי סיסמה','הסיסמה עודכנה');
