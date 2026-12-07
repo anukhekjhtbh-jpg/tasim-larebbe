@@ -1,6 +1,19 @@
 (() => {
-const defaults=window.TRIP_DEFAULTS;const state=JSON.parse(localStorage.getItem('tasimState')||'{}');
-const save=()=>localStorage.setItem('tasimState',JSON.stringify(state));const $=id=>document.getElementById(id);
+const defaults=window.TRIP_DEFAULTS;const participantId=sessionStorage.getItem('tripParticipantId')||'unknown';const stateKey='tasimState:'+participantId;const state=JSON.parse(localStorage.getItem(stateKey)||'{}');
+const save=()=>localStorage.setItem(stateKey,JSON.stringify(state));const $=id=>document.getElementById(id);
+function showAccount(participant){const el=$('accountName');if(el&&participant)el.textContent='שלום, '+participant.firstName+' '+participant.lastName}
+showAccount({firstName:document.documentElement.dataset.participantName||'' ,lastName:''});
+window.addEventListener('trip-auth-ready',e=>showAccount(e.detail));
+const logoutButton=$('logoutButton');
+if(logoutButton)logoutButton.addEventListener('click',()=>{
+ logoutButton.disabled=true;logoutButton.textContent='מתנתק...';
+ const token=sessionStorage.getItem('tripSession')||'';
+ const loginUrl='https://script.google.com/macros/s/AKfycbyh3pBgCwg6_DYTZiz9oQ5srd3LpHhmI4g9jJolORUIjnUCYVq1Jbw8pva_P7Apbn_hBA/exec?page=participant';
+ const finish=()=>{sessionStorage.removeItem('tripSession');sessionStorage.removeItem('tripParticipantId');location.replace(loginUrl)};
+ const cb='tripLogout_'+Date.now();window[cb]=()=>{delete window[cb];finish()};
+ const script=document.createElement('script');script.src=ADMIN_API+'?api=logoutParticipant&token='+encodeURIComponent(token)+'&callback='+cb;script.onerror=finish;document.head.appendChild(script);
+ setTimeout(finish,4000);
+});
 const completed=state.completed||(state.completed={});const flight=new Date(defaults.flightDate).getTime();
 const ADMIN_API='https://script.google.com/macros/s/AKfycbyh3pBgCwg6_DYTZiz9oQ5srd3LpHhmI4g9jJolORUIjnUCYVq1Jbw8pva_P7Apbn_hBA/exec';
 function loadSiteFeatures(){
