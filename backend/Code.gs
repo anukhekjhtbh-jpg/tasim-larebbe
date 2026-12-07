@@ -40,6 +40,8 @@ function setupTripSystem() {
     Assets:['id','name','driveFileId','type','active'],
     Budget:['id','title','amount','category','active'],
     Progress:['participantId','itemKey','completed','updatedAt'],
+    Participants:['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt'],
+    Journal:['participantId','content','updatedAt'],
     Audit:['timestamp','adminAction','details']
   };
   Object.keys(schemas).forEach(name => {
@@ -148,6 +150,73 @@ function saveParticipantProgress(participantId,itemKey,completed) {
   if (i < 0) sh.appendRow(record); else sh.getRange(i+1,1,1,4).setValues([record]);
   return {ok:true};
 }
+
+
+function listParticipants(token) {
+  requireAdmin_(token);
+  const sh = ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']);
+  return sh.getDataRange().getValues().slice(1).filter(r=>r[0]).map(r=>({participantId:String(r[0]),firstName:String(r[1]),lastName:String(r[2]),active:r[5]===true||String(r[5]).toLowerCase()==='true'}));
+}
+function createParticipant(token,firstName,lastName,accessCode) {
+  requireAdmin_(token);
+  firstName=cleanName_(firstName); lastName=cleanName_(lastName); accessCode=String(accessCode||'').trim();
+  if(!firstName||!lastName) throw new Error('יש להזין שם פרטי ושם משפחה.');
+  if(!/^\d{6,12}$/.test(accessCode)) throw new Error('הקוד האישי חייב להכיל 6 עד 12 ספרות.');
+  const sh=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']);
+  const rows=sh.getDataRange().getValues();
+  if(rows.slice(1).some(r=>cleanName_(r[1]).toLowerCase()===firstName.toLowerCase()&&cleanName_(r[2]).toLowerCase()===lastName.toLowerCase())) throw new Error('כבר קיים משתתף עם השם הזה.');
+  const id=Utilities.getUuid(),salt=Utilities.getUuid();
+  sh.appendRow([id,firstName,lastName,salt,hash_(salt,accessCode),true,new Date()]);
+  audit_('יצירת משתתף',firstName+' '+lastName);
+  return {ok:true,participantId:id};
+}
+function resetParticipantCode(token,participantId,newCode) {
+  requireAdmin_(token); newCode=String(newCode||'').trim();
+  if(!/^\d{6,12}$/.test(newCode)) throw new Error('הקוד האישי חייב להכיל 6 עד 12 ספרות.');
+  const sh=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']), rows=sh.getDataRange().getValues();
+  const i=rows.findIndex((r,n)=>n>0&&String(r[0])===String(participantId));
+  if(i<1) throw new Error('המשתתף לא נמצא.');
+  const salt=Utilities.getUuid(); sh.getRange(i+1,4,1,2).setValues([[salt,hash_(salt,newCode)]]);
+  audit_('איפוס קוד משתתף',String(rows[i][1])+' '+String(rows[i][2])); return {ok:true};
+}
+function setParticipantActive(token,participantId,active) {
+  requireAdmin_(token); if(typeof active!=='boolean') throw new Error('מצב חשבון לא תקין.');
+  const sh=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']),rows=sh.getDataRange().getValues();
+  const i=rows.findIndex((r,n)=>n>0&&String(r[0])===String(participantId)); if(i<1) throw new Error('המשתתף לא נמצא.');
+  sh.getRange(i+1,6).setValue(active); audit_(active?'הפעלת משתתף':'השבתת משתתף',String(rows[i][1])+' '+String(rows[i][2])); return {ok:true};
+}
+function loginParticipant(firstName,lastName,accessCode) {
+  firstName=cleanName_(firstName); lastName=cleanName_(lastName); accessCode=String(accessCode||'').trim();
+  if(!firstName||!lastName||!accessCode) return {ok:false,message:'יש למלא שם פרטי, שם משפחה וקוד אישי.'};
+  const cache=CacheService.getScriptCache(),lock='part-lock-'+hashToken_((firstName+'|'+lastName).toLowerCase());
+  if(cache.get(lock)) return {ok:false,message:'יותר מדי ניסיונות. נסו שוב בעוד 15 דקות.'};
+  const rows=ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']).getDataRange().getValues();
+  const r=rows.slice(1).find(x=>cleanName_(x[1]).toLowerCase()===firstName.toLowerCase()&&cleanName_(x[2]).toLowerCase()===lastName.toLowerCase());
+  if(!r||!(r[5]===true||String(r[5]).toLowerCase()==='true')||!equal_(String(r[4]),hash_(String(r[3]),accessCode))){
+    const k=lock+'-n',n=Number(cache.get(k)||0)+1;cache.put(k,String(n),APP.lockSeconds);if(n>=APP.maxAttempts){cache.put(lock,'1',APP.lockSeconds);cache.remove(k);}
+    return {ok:false,message:'פרטי ההתחברות אינם נכונים או שהחשבון אינו פעיל.'};
+  }
+  cache.remove(lock+'-n');const t=Utilities.getUuid()+Utilities.getUuid();cache.put('part-session-'+hashToken_(t),String(r[0]),APP.sessionSeconds);
+  return {ok:true,token:t,expiresIn:APP.sessionSeconds,participant:{firstName:String(r[1]),lastName:String(r[2])}};
+}
+function logoutParticipant(t){if(t)CacheService.getScriptCache().remove('part-session-'+hashToken_(String(t)));return {ok:true};}
+function requireParticipant_(t){const id=t&&CacheService.getScriptCache().get('part-session-'+hashToken_(String(t)));if(!id)throw new Error('ההתחברות פגה. יש להתחבר מחדש.');return id;}
+function getParticipantData(t){
+  const id=requireParticipant_(t),pr=ensureSheet_('Progress',['participantId','itemKey','completed','updatedAt']).getDataRange().getValues(),jr=ensureSheet_('Journal',['participantId','content','updatedAt']).getDataRange().getValues(),progress={};
+  pr.slice(1).forEach(r=>{if(String(r[0])===id)progress[String(r[1])]=r[2]===true||String(r[2]).toLowerCase()==='true';});
+  const j=jr.slice(1).find(r=>String(r[0])===id);return {ok:true,progress:progress,journal:j?String(j[1]||''):''};
+}
+function saveParticipantProgress(t,itemKey,completed){
+  const id=requireParticipant_(t),key=String(itemKey||'').slice(0,200);if(!key||typeof completed!=='boolean')throw new Error('נתוני התקדמות לא תקינים.');
+  const sh=ensureSheet_('Progress',['participantId','itemKey','completed','updatedAt']),rows=sh.getDataRange().getValues(),i=rows.findIndex((r,n)=>n>0&&String(r[0])===id&&String(r[1])===key),record=[id,key,completed,new Date()];
+  if(i<0)sh.appendRow(record);else sh.getRange(i+1,1,1,4).setValues([record]);return {ok:true};
+}
+function saveParticipantJournal(t,content){
+  const id=requireParticipant_(t),sh=ensureSheet_('Journal',['participantId','content','updatedAt']),rows=sh.getDataRange().getValues(),i=rows.findIndex((r,n)=>n>0&&String(r[0])===id),record=[id,String(content||'').slice(0,20000),new Date()];
+  if(i<0)sh.appendRow(record);else sh.getRange(i+1,1,1,3).setValues([record]);return {ok:true};
+}
+function ensureSheet_(name,headers){const ss=db_();let sh=ss.getSheetByName(name);if(!sh)sh=ss.insertSheet(name);if(sh.getLastRow()===0)sh.appendRow(headers);return sh;}
+function cleanName_(v){return String(v||'').trim().replace(/\s+/g,' ').slice(0,60);}
 
 function changeAdminPassword(token,newPassword) {
   requireAdmin_(token);
