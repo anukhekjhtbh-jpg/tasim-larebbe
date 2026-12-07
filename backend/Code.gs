@@ -10,12 +10,17 @@ function doGet() {
 function setupTripSystem() {
   const props = PropertiesService.getScriptProperties();
   let id = props.getProperty('TRIP_SPREADSHEET_ID');
-  if (!id) {
-    const ss = SpreadsheetApp.create('טסים לרבי — מסד נתונים');
+  let ss;
+  if (id) {
+    ss = SpreadsheetApp.openById(id);
+  } else {
+    // Prefer the spreadsheet this Apps Script project is bound to.
+    // Create a separate database only if the script is standalone.
+    ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) ss = SpreadsheetApp.create('טסים לרבי — מסד נתונים');
     id = ss.getId();
     props.setProperty('TRIP_SPREADSHEET_ID', id);
   }
-  const ss = SpreadsheetApp.openById(id);
   const schemas = {
     Settings:['key','value','updatedAt'],
     Packing:['id','bag','name','quantity','unlockDays','sortOrder','active'],
