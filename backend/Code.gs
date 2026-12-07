@@ -169,7 +169,7 @@ function registerParticipant(firstName,lastName,accessCode,confirmCode) {
   firstName=cleanName_(firstName); lastName=cleanName_(lastName);
   accessCode=String(accessCode||'').trim(); confirmCode=String(confirmCode||'').trim();
   if(!firstName||!lastName) throw new Error('יש להזין שם פרטי ושם משפחה.');
-  if(!/^\\d{8,12}$/.test(accessCode)) throw new Error('הקוד האישי חייב להכיל 8 עד 12 ספרות.');
+  if(!/^\d{8,12}$/.test(accessCode)) throw new Error('הקוד האישי חייב להכיל 8 עד 12 ספרות.');
   if(accessCode!==confirmCode) throw new Error('שני הקודים אינם זהים. בדקו והקלידו שוב.');
   const cache=CacheService.getScriptCache();
   const signupKey='signup-'+hashToken_((firstName+'|'+lastName).toLowerCase());
