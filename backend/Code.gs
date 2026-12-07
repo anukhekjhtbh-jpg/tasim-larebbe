@@ -10,6 +10,11 @@ function doGet(e) {
     }
     return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
   }
+  if (e && e.parameter && e.parameter.page === 'participant') {
+    return HtmlService.createHtmlOutputFromFile('Participant')
+      .setTitle(APP.title + ' — אזור אישי')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(APP.title + ' — ניהול')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
