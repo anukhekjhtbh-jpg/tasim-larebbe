@@ -92,11 +92,9 @@ function toggleMode(){
  showStatus('loginStatus',registerMode?'בחר קוד אישי בן 8 עד 12 ספרות והקלד אותו פעמיים.':'הזן את השם והקוד האישי שלך.');
 }
 function enterAccount(r){
- sessionToken=r.token;
- document.getElementById('loginCard').classList.add('hidden');
- document.getElementById('account').classList.remove('hidden');
- document.getElementById('welcome').textContent='שלום, '+r.participant.firstName+' '+r.participant.lastName+' 👋';
- loadPrivateData();
+ if(!r||!r.token){showStatus('loginStatus','ההתחברות הצליחה, אבל לא התקבל מזהה התחברות. נסו שוב.');return}
+ const mainSite='https://anukhekjhtbh-jpg.github.io/tasim-larebbe/';
+ window.location.replace(mainSite+'#session='+encodeURIComponent(r.token));
 }
 function register(){
  const first=document.getElementById('firstName').value.trim();
