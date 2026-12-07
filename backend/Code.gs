@@ -51,7 +51,7 @@ function setupTripSystem() {
   });
   const sh = ss.getSheetByName('Settings');
   if (sh.getLastRow() === 1) [
-    ['flightDate','2027-02-05T00:00:00+02:00'],
+    ['flightDate','2027-02-03T00:00:00+02:00'],
     ['siteTitle','טסים לרבי!'],
     ['heroTitle','עוד מעט טסים לרבי!'],
     ['packingUnlockDays',JSON.stringify({suitcase:6,trolley:4,backpack:1,departure:0})]
