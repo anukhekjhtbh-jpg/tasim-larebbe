@@ -61,7 +61,7 @@ function setupTripSystem() {
 function getPublicData() {
   const ss = db_();
   return {
-    settings: settings_(ss),
+    settings: Object.assign({features:{home:true,days:true,packing:true,exit:true,route:true,surprise:true,challenges:true,flight:true,budget:true,weight:true,achievements:true,journal:true}},settings_(ss)),
     packing: objects_(ss.getSheetByName('Packing')),
     calendar: objects_(ss.getSheetByName('Calendar')),
     challenges: objects_(ss.getSheetByName('Challenges')),
