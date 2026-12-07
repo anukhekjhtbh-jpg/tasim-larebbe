@@ -16,8 +16,11 @@ function renderDays(){
  const start=new Date();start.setHours(0,0,0,0);const end=new Date(defaults.flightDate);end.setHours(0,0,0,0);
  const total=Math.max(1,Math.ceil((end-start)/86400000)+1);let passed=0;
  for(let i=0;i<total;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key='day-'+d.toISOString().slice(0,10);const past=d<new Date(new Date().setHours(0,0,0,0));const marked=state.days?.[key]??past;if(marked)passed++;
-  const b=document.createElement('button');b.type='button';b.className='day-cell'+(marked?' day-done':'');b.innerHTML='<strong>'+d.getDate()+'</strong><small>'+d.toLocaleDateString('he-IL',{month:'short'})+'</small><span>'+(marked?'✕':'')+'</span>';
-  b.title=d.toLocaleDateString('he-IL');b.addEventListener('click',()=>{state.days=state.days||{};state.days[key]=!marked;save();renderDays()});root.append(b);
+  const b=document.createElement('button');b.type='button';b.className='day-cell'+(marked?' day-done':'');
+  const gregorian=d.toLocaleDateString('he-IL',{day:'numeric',month:'short'});
+  const hebrew=d.toLocaleDateString('he-IL-u-ca-hebrew',{day:'numeric',month:'short'});
+  b.innerHTML='<strong>'+d.getDate()+'</strong><small class="gregorian-date">'+gregorian+'</small><small class="hebrew-date">עברי: '+hebrew+'</small><span>'+(marked?'✕':'')+'</span>';
+  b.title=gregorian+' · '+hebrew;b.addEventListener('click',()=>{state.days=state.days||{};state.days[key]=!marked;save();renderDays()});root.append(b);
  }
  $('daysProgress').textContent=passed+' מתוך '+total+' ימים מסומנים כעברו. אפשר לשנות סימון בלחיצה.';
 }
