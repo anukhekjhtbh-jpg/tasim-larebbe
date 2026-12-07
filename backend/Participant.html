@@ -25,13 +25,24 @@ small{color:var(--muted)}.privacy{font-size:13px;color:var(--muted)}
 <header><h1>✈️ טסים לרבי! — האזור האישי</h1><div>ההתקדמות והיומן הפרטיים שלך</div></header>
 <main class="wrap">
 <section id="loginCard" class="card">
+<div id="loginMode">
 <h2>כניסה לחשבון</h2>
-<p class="muted">הקלד את השם והקוד האישי שקיבלת מהמנהל.</p>
+<p class="muted">כבר נרשמת? הזן את השם והקוד האישי שבחרת.</p>
+</div>
+<div id="registerMode" class="hidden">
+<h2>יצירת חשבון חדש</h2>
+<p class="muted">מלא את הפרטים ובחר קוד אישי שרק אתה יודע.</p>
+</div>
 <label for="firstName">שם פרטי</label><input id="firstName" autocomplete="given-name" maxlength="60">
 <label for="lastName">שם משפחה</label><input id="lastName" autocomplete="family-name" maxlength="60">
-<label for="accessCode">קוד אישי</label><input id="accessCode" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12">
+<label for="accessCode">קוד אישי (8–12 ספרות)</label><input id="accessCode" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12">
+<div id="confirmCodeWrap" class="hidden">
+<label for="confirmCode">הקלד שוב את הקוד האישי</label><input id="confirmCode" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12">
+</div>
 <button id="loginButton" onclick="login()">כניסה לאזור האישי</button>
-<div id="loginStatus" class="status" role="status">הקוד האישי צריך להכיל 8 עד 12 ספרות.</div>
+<button id="registerButton" class="secondary hidden" onclick="register()">יצירת החשבון שלי</button>
+<button id="modeButton" class="secondary" onclick="toggleMode()">אין לי משתמש — הרשמה</button>
+<div id="loginStatus" class="status" role="status">בהרשמה בוחרים קוד אישי בן 8 עד 12 ספרות ושומרים אותו בסוד.</div>
 </section>
 <section id="account" class="hidden">
 <div class="card">
@@ -66,7 +77,42 @@ const taskItems=[
  ['snacks','חטיפים וכרית צוואר בתיק הגב'],
  ['finalCheck','בדיקה אחרונה לפני היציאה']
 ];
+let registerMode=false;
 function showStatus(id,msg){document.getElementById(id).textContent=msg}
+function toggleMode(){
+ registerMode=!registerMode;
+ document.getElementById('loginMode').classList.toggle('hidden',registerMode);
+ document.getElementById('registerMode').classList.toggle('hidden',!registerMode);
+ document.getElementById('confirmCodeWrap').classList.toggle('hidden',!registerMode);
+ document.getElementById('loginButton').classList.toggle('hidden',registerMode);
+ document.getElementById('registerButton').classList.toggle('hidden',!registerMode);
+ document.getElementById('modeButton').textContent=registerMode?'כבר יש לי משתמש — חזרה לכניסה':'אין לי משתמש — הרשמה';
+ document.getElementById('accessCode').value='';
+ document.getElementById('confirmCode').value='';
+ showStatus('loginStatus',registerMode?'בחר קוד אישי בן 8 עד 12 ספרות והקלד אותו פעמיים.':'הזן את השם והקוד האישי שלך.');
+}
+function enterAccount(r){
+ sessionToken=r.token;
+ document.getElementById('loginCard').classList.add('hidden');
+ document.getElementById('account').classList.remove('hidden');
+ document.getElementById('welcome').textContent='שלום, '+r.participant.firstName+' '+r.participant.lastName+' 👋';
+ loadPrivateData();
+}
+function register(){
+ const first=document.getElementById('firstName').value.trim();
+ const last=document.getElementById('lastName').value.trim();
+ const code=document.getElementById('accessCode').value.trim();
+ const confirm=document.getElementById('confirmCode').value.trim();
+ if(!first||!last||!code||!confirm){showStatus('loginStatus','צריך למלא את כל השדות.');return}
+ if(!/^\\d{8,12}$/.test(code)){showStatus('loginStatus','הקוד חייב להכיל 8 עד 12 ספרות.');return}
+ if(code!==confirm){showStatus('loginStatus','שני הקודים אינם זהים.');return}
+ const btn=document.getElementById('registerButton');btn.disabled=true;btn.textContent='יוצר חשבון...';
+ google.script.run.withSuccessHandler(r=>{
+  btn.disabled=false;btn.textContent='יצירת החשבון שלי';
+  if(!r||!r.ok){showStatus('loginStatus',r&&r.message?r.message:'לא ניתן ליצור חשבון.');return}
+  enterAccount(r);
+ }).withFailureHandler(e=>{btn.disabled=false;btn.textContent='יצירת החשבון שלי';showStatus('loginStatus',e.message||'אירעה שגיאה ביצירת החשבון.')}).registerParticipant(first,last,code,confirm);
+}
 function login(){
  const first=document.getElementById('firstName').value.trim();
  const last=document.getElementById('lastName').value.trim();
@@ -76,11 +122,7 @@ function login(){
  google.script.run.withSuccessHandler(r=>{
   btn.disabled=false;btn.textContent='כניסה לאזור האישי';
   if(!r||!r.ok){showStatus('loginStatus',r&&r.message?r.message:'לא ניתן להתחבר.');return}
-  sessionToken=r.token;
-  document.getElementById('loginCard').classList.add('hidden');
-  document.getElementById('account').classList.remove('hidden');
-  document.getElementById('welcome').textContent='שלום, '+r.participant.firstName+' '+r.participant.lastName+' 👋';
-  loadPrivateData();
+  enterAccount(r);
  }).withFailureHandler(e=>{btn.disabled=false;btn.textContent='כניסה לאזור האישי';showStatus('loginStatus',e.message||'אירעה שגיאה.')}).loginParticipant(first,last,code);
 }
 function loadPrivateData(){
