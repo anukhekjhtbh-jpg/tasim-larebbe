@@ -4,7 +4,7 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.api === 'public') {
     const callback = String(e.parameter.callback || '');
     const payload = JSON.stringify(getPublicData()).replace(/</g, '\\u003c');
-    if (callback && /^[A-Za-z_$][0-9A-Za-z_$\\.]*$/.test(callback)) {
+    if (callback && /^[A-Za-z_$][0-9A-Za-z_$.]*$/.test(callback)) {
       return ContentService.createTextOutput(callback + '(' + payload + ');')
         .setMimeType(ContentService.MimeType.JAVASCRIPT);
     }
