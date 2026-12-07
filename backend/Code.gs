@@ -1,6 +1,30 @@
 const APP = { title: 'טסים לרבי!', sessionSeconds: 21600, maxAttempts: 5, lockSeconds: 900 };
 
 function doGet(e) {
+  if (e && e.parameter && (e.parameter.api === 'verifyParticipant' || e.parameter.api === 'logoutParticipant')) {
+    const p = e.parameter;
+    const callback = String(p.callback || '');
+    if (!callback || !/^[A-Za-z_$][0-9A-Za-z_$.]*$/.test(callback)) {
+      return ContentService.createTextOutput('/* invalid callback */').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    let result;
+    if (p.api === 'logoutParticipant') {
+      logoutParticipant(String(p.token || ''));
+      result = {ok:true};
+    } else {
+      try {
+        const id = requireParticipant_(String(p.token || ''));
+        const rows = ensureSheet_('Participants',['participantId','firstName','lastName','codeSalt','codeHash','active','createdAt']).getDataRange().getValues();
+        const participant = rows.slice(1).find(r => String(r[0]) === id);
+        if (!participant) throw new Error('החשבון לא נמצא.');
+        result = {ok:true,participant:{participantId:id,firstName:String(participant[1]),lastName:String(participant[2])}};
+      } catch (err) {
+        result = {ok:false,message:String(err && err.message || 'נדרשת התחברות מחדש.')};
+      }
+    }
+    const json = JSON.stringify(result).replace(/</g, '\\u003c');
+    return ContentService.createTextOutput(callback + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
   if (e && e.parameter && e.parameter.api === 'public') {
     const callback = String(e.parameter.callback || '');
     const payload = JSON.stringify(getPublicData()).replace(/</g, '\\u003c');
