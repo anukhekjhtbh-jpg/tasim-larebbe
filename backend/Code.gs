@@ -141,16 +141,6 @@ function saveAdminRows(token,table,rows) {
   return {ok:true,count:rows.length};
 }
 
-function saveParticipantProgress(participantId,itemKey,completed) {
-  const id = String(participantId || '').slice(0,100), key = String(itemKey || '').slice(0,200);
-  if (!id || !key || typeof completed !== 'boolean') throw new Error('נתוני התקדמות לא תקינים.');
-  const sh = db_().getSheetByName('Progress'), rows = sh.getDataRange().getValues();
-  const i = rows.findIndex((r,n) => n > 0 && r[0] === id && r[1] === key);
-  const record = [id,key,completed,new Date()];
-  if (i < 0) sh.appendRow(record); else sh.getRange(i+1,1,1,4).setValues([record]);
-  return {ok:true};
-}
-
 
 function listParticipants(token) {
   requireAdmin_(token);
