@@ -94,7 +94,7 @@ function toggleMode(){
 function enterAccount(r){
  if(!r||!r.token){showStatus('loginStatus','ההתחברות הצליחה, אבל לא התקבל מזהה התחברות. נסו שוב.');return}
  const mainSite='https://anukhekjhtbh-jpg.github.io/tasim-larebbe/';
- window.location.replace(mainSite+'#session='+encodeURIComponent(r.token));
+ window.top.location.href=mainSite+'#session='+encodeURIComponent(r.token);
 }
 function register(){
  const first=document.getElementById('firstName').value.trim();
