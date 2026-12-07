@@ -2,7 +2,7 @@
 const defaults=window.TRIP_DEFAULTS;const state=JSON.parse(localStorage.getItem('tasimState')||'{}');
 const save=()=>localStorage.setItem('tasimState',JSON.stringify(state));const $=id=>document.getElementById(id);
 const completed=state.completed||(state.completed={});const flight=new Date(defaults.flightDate).getTime();
-const ADMIN_API='https://script.google.com/macros/s/AKfycbyuGK9ai0kt1xxywXWwEoqvQCTzWD4y8iDRL5m6jgvbG-tS7x1p3gEt82ZdjRN-uH0QaHA/exec';
+const ADMIN_API='https://script.google.com/macros/s/AKfycbwkwjMxn9ZbXt2qaqxZxLafw2NoacJ_2EP2EDCRC0B_IdwqQhCant3rCtIs0z9ZEUM8vQ/exec';
 function loadSiteFeatures(){
  const callback='tripPublic_'+Date.now()+'_'+Math.floor(Math.random()*100000);
  window[callback]=data=>{try{const features=data.settings?.features||{};document.querySelectorAll('.nav [data-view]').forEach(b=>{const key=b.dataset.view;if(features[key]===false){b.hidden=true;const panel=$('view-'+key);if(panel)panel.hidden=true}});const active=document.querySelector('.nav button.active');if(active?.hidden){const first=[...document.querySelectorAll('.nav button')].find(b=>!b.hidden);if(first)first.click()}}finally{delete window[callback];script.remove()}};
