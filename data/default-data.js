@@ -1,6 +1,6 @@
 window.TRIP_DEFAULTS = {
-  flightDate: "2027-02-05T00:00:00+02:00",
-  flightDateLabel: "יום שישי, כ״ח בשבט תשפ״ז · 5.2.2027",
+  flightDate: "2027-02-03T00:00:00+02:00",
+  flightDateLabel: "יום רביעי, כ״ו בשבט תשפ״ז · 3.2.2027",
   packingUnlockDays: { suitcase: 6, trolley: 4, backpack: 1, departure: 0 },
   packing: {
     suitcase: [
