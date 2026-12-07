@@ -1,9 +1,39 @@
 <!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10264d"><title>טסים לרבי!</title><link rel="stylesheet" href="assets/css/styles.css"></head>
-<body><header class="topbar"><div class="brand">✈️ טסים לרבי!</div><div class="tagline">מתכוננים יחד לנסיעה המיוחדת שלנו 🇺🇸</div></header>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10264d"><meta name="referrer" content="no-referrer"><title>טסים לרבי!</title><link rel="stylesheet" href="assets/css/styles.css"><script>
+(function(){
+ const loginUrl='https://script.google.com/macros/s/AKfycbyh3pBgCwg6_DYTZiz9oQ5srd3LpHhmI4g9jJolORUIjnUCYVq1Jbw8pva_P7Apbn_hBA/exec?page=participant';
+ const apiUrl='https://script.google.com/macros/s/AKfycbyh3pBgCwg6_DYTZiz9oQ5srd3LpHhmI4g9jJolORUIjnUCYVq1Jbw8pva_P7Apbn_hBA/exec';
+ document.documentElement.style.visibility='hidden';
+ let token='';
+ try{
+  const match=location.hash.match(/(?:^#|&)session=([^&]+)/);
+  if(match){token=decodeURIComponent(match[1]);sessionStorage.setItem('tripSession',token);history.replaceState(null,'',location.pathname+location.search);}
+  if(!token)token=sessionStorage.getItem('tripSession')||'';
+ }catch(e){}
+ if(!token){location.replace(loginUrl);return;}
+ const callback='tripVerify_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+ window[callback]=function(data){
+  delete window[callback];
+  if(data&&data.ok&&data.participant&&data.participant.participantId){
+   sessionStorage.setItem('tripSession',token);
+   sessionStorage.setItem('tripParticipantId',data.participant.participantId);
+   document.documentElement.dataset.participantName=data.participant.firstName+' '+data.participant.lastName;
+   document.documentElement.style.visibility='visible';
+   window.dispatchEvent(new CustomEvent('trip-auth-ready',{detail:data.participant}));
+  }else{
+   sessionStorage.removeItem('tripSession');sessionStorage.removeItem('tripParticipantId');location.replace(loginUrl);
+  }
+ };
+ const script=document.createElement('script');
+ script.src=apiUrl+'?api=verifyParticipant&token='+encodeURIComponent(token)+'&callback='+callback;
+ script.onerror=function(){sessionStorage.removeItem('tripSession');sessionStorage.removeItem('tripParticipantId');location.replace(loginUrl);};
+ document.head.appendChild(script);
+})();
+</script></head>
+<body><header class="topbar"><div class="brand">✈️ טסים לרבי!</div><div class="tagline">מתכוננים יחד לנסיעה המיוחדת שלנו 🇺🇸</div><div class="account-bar"><span id="accountName">מחובר</span><button type="button" id="logoutButton">יציאה מהחשבון</button></div></header>
 <main class="wrap">
 <section class="count-card"><h1>עוד מעט טסים לרבי!</h1><div>תאריך הטיסה: <strong>יום רביעי, כ״ו בשבט תשפ״ז · 3.2.2027</strong></div><div class="countdown"><div class="unit"><strong id="days">--</strong><small>ימים</small></div><div class="unit"><strong id="hours">--</strong><small>שעות</small></div><div class="unit"><strong id="minutes">--</strong><small>דקות</small></div><div class="unit"><strong id="seconds">--</strong><small>שניות</small></div></div><div>מאיות השנייה: <strong id="hundredths">--</strong></div></section>
-<div style="text-align:center;margin:14px 0"><a class="action primary" href="https://script.google.com/macros/s/AKfycbyh3pBgCwg6_DYTZiz9oQ5srd3LpHhmI4g9jJolORUIjnUCYVq1Jbw8pva_P7Apbn_hBA/exec?page=participant&v=20261207b" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none">👤 כניסה לאזור האישי</a></div>
+
 <nav class="nav"><button class="active" data-view="home">בית</button><button data-view="days">היום שלנו</button><button data-view="packing">הכנות ואריזה</button><button data-view="exit">יוצאים מהבית</button><button data-view="route">המסלול</button><button data-view="surprise">הפתעה יומית</button><button data-view="challenges">אתגרי חברים</button><button data-view="flight">סימולטור טיסה</button><button data-view="budget">תקציב</button><button data-view="weight">משקל מזוודות</button><button data-view="achievements">הישגים</button><button data-view="journal">היומן שלי</button><button data-view="admin">ניהול</button></nav>
 <section class="view active" id="view-home"><div class="grid"><article class="tile"><h3>📅 עבר היום</h3><p class="muted">מסמנים עוד יום בדרך לנסיעה!</p><button class="action primary" id="todayButton">עבר היום 🎉</button><p id="todayMessage" class="notice hidden">כל יום מקרב אותנו לנסיעה. כל הכבוד! 🎊</p></article><article class="tile"><h3>🎒 ההתקדמות שלנו</h3><p>פריטים שסומנו באריזה: <strong id="packingCount">0</strong></p><div class="progress"><span id="packingBar"></span></div></article><article class="tile"><h3>🗓️ מתקדמים ביחד</h3><p class="muted">כל ההכנות, המשימות וההפתעות מרוכזות כאן במקום אחד.</p><span class="pill">המסע שלנו מתחיל!</span></article></div></section>
 <section class="view" id="view-days"><div class="card"><h2>📆 לוח הימים עד הטיסה</h2><p>כל יום שכבר עבר מסומן ב־X. אפשר לסמן או לבטל סימון ידנית.</p><div id="daysCalendar" class="days-calendar"></div><p id="daysProgress" class="notice"></p></div></section>
