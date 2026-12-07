@@ -11,7 +11,7 @@
 <section class="card"><h1>✈️ טסים לרבי! — מרכז ניהול</h1><p class="muted">רק מנהל מאומת יכול לשנות את הגדרות האתר ואת התוכן המשותף.</p>
 <div id="loginBox"><label for="password">סיסמת מנהל</label><input id="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="הקלד סיסמה"><button onclick="login()">כניסה לניהול</button></div>
 <div id="dashboard" class="hidden">
-<div class="tabs"><button onclick="showPanel('settingsPanel')">הגדרות</button><button onclick="showPanel('dataPanel')">תוכן ורשימות</button><button onclick="showPanel('securityPanel')">אבטחה</button><button class="secondary" onclick="logout()">יציאה</button></div>
+<div class="tabs"><button onclick="showPanel('settingsPanel')">הגדרות</button><button onclick="showPanel('dataPanel')">תוכן ורשימות</button><button onclick="showPanel('participantsPanel')">משתתפים</button><button onclick="showPanel('securityPanel')">אבטחה</button><button class="secondary" onclick="logout()">יציאה</button></div>
 <section id="settingsPanel" class="card">
 <h2>הגדרות האתר והספירה לאחור</h2><div class="grid">
 <div><label>שם האתר</label><input id="siteTitle"></div>
@@ -34,6 +34,18 @@
 <p class="hint">כאן אפשר לערוך את כל הרשומות באזור שנבחר. הנתונים מוצגים כ-JSON כדי לאפשר למנהל להוסיף, לשנות ולמחוק פריטים; בהמשך נחליף זאת בטפסים חזותיים פשוטים.</p>
 <textarea id="tableJson" spellcheck="false"></textarea><button onclick="saveTable()">שמירת התוכן</button><button class="secondary" onclick="loadTable()">טעינה מחדש</button>
 </section>
+
+<section id="participantsPanel" class="card hidden">
+<h2>ניהול משתתפים וחשבונות אישיים</h2>
+<p class="hint">צור חשבון לכל משתתף. הקוד האישי נשמר כ-hash ולא נשמר כטקסט גלוי. מסור לכל משתתף את הקוד באופן פרטי.</p>
+<div class="grid">
+<div><label>שם פרטי</label><input id="participantFirst" maxlength="60"></div>
+<div><label>שם משפחה</label><input id="participantLast" maxlength="60"></div>
+<div><label>קוד אישי — 6 עד 12 ספרות</label><input id="participantCode" type="password" inputmode="numeric" maxlength="12"></div>
+</div>
+<button onclick="addParticipant()">יצירת חשבון</button><button class="secondary" onclick="loadParticipants()">רענון רשימה</button>
+<div id="participantsList" style="margin-top:16px"></div>
+</section>
 <section id="securityPanel" class="card hidden">
 <h2>אבטחת מנהל</h2><label for="newPassword">החלפת סיסמה (לפחות 4 ספרות)</label><input id="newPassword" type="password" inputmode="numeric" autocomplete="new-password"><button onclick="changePassword()">עדכון סיסמה</button>
 <p class="hint">הסיסמה נשמרת בצד השרת כ-hash עם salt. אין לשתף אותה עם משתתפים. מומלץ לבחור בהמשך סיסמה ארוכה יותר מ-7707.</p>
@@ -48,10 +60,10 @@ function login(){
  google.script.run.withSuccessHandler(r=>{
   if(!r.ok){status(r.message||'לא ניתן להתחבר');return}
   token=r.token;document.getElementById('loginBox').classList.add('hidden');document.getElementById('dashboard').classList.remove('hidden');status('התחברת בהצלחה. ההרשאה תקפה עד 6 שעות.');
-  google.script.run.withSuccessHandler(d=>{data=d;fillSettings();loadTable()}).withFailureHandler(e=>status(e.message)).getPublicData();
+  google.script.run.withSuccessHandler(d=>{data=d;fillSettings();loadTable();loadParticipants()}).withFailureHandler(e=>status(e.message)).getPublicData();
  }).withFailureHandler(e=>status(e.message)).loginAdmin(p);
 }
-function showPanel(id){['settingsPanel','dataPanel','securityPanel'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id))}
+function showPanel(id){['settingsPanel','dataPanel','participantsPanel','securityPanel'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id))}
 function fillSettings(){
  const s=data.settings||{};document.getElementById('siteTitle').value=s.siteTitle||'טסים לרבי!';document.getElementById('heroTitle').value=s.heroTitle||'עוד מעט טסים לרבי!';
  const date=s.flightDate||'2027-02-05T00:00:00+02:00';document.getElementById('flightDate').value=String(date).slice(0,16);
@@ -72,6 +84,31 @@ function saveTable(){
  catch(e){status('JSON לא תקין: '+e.message);return}
  google.script.run.withSuccessHandler(()=>{status('התוכן נשמר.');google.script.run.withSuccessHandler(d=>{data=d;loadTable()}).getPublicData()}).withFailureHandler(e=>status(e.message)).saveAdminRows(token,k,rows);
 }
+
+function loadParticipants(){
+ if(!token)return;
+ google.script.run.withSuccessHandler(rows=>{
+  const root=document.getElementById('participantsList');
+  if(!rows.length){root.innerHTML='<p class="muted">עדיין לא נוצרו משתתפים.</p>';return}
+  root.innerHTML=rows.map(p=>'<div class="card" style="padding:12px;margin:8px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><strong>'+safeText(p.firstName+' '+p.lastName)+'</strong><span>'+(p.active?'פעיל':'מושבת')+'</span><span><button class="secondary" onclick="resetParticipantCodeUI(\''+p.participantId+'\')">איפוס קוד</button> <button class="secondary" onclick="toggleParticipantUI(\''+p.participantId+'\','+(!p.active)+')">'+(p.active?'השבתת חשבון':'הפעלת חשבון')+'</button></span></div>').join('');
+ }).withFailureHandler(e=>status(e.message)).listParticipants(token);
+}
+function safeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addParticipant(){
+ const first=document.getElementById('participantFirst').value.trim(),last=document.getElementById('participantLast').value.trim(),code=document.getElementById('participantCode').value;
+ google.script.run.withSuccessHandler(()=>{
+  document.getElementById('participantFirst').value='';document.getElementById('participantLast').value='';document.getElementById('participantCode').value='';
+  status('החשבון נוצר בהצלחה. מסור למשתתף את הקוד האישי באופן פרטי.');loadParticipants();
+ }).withFailureHandler(e=>status(e.message)).createParticipant(token,first,last,code);
+}
+function resetParticipantCodeUI(id){
+ const code=prompt('הזן קוד אישי חדש בן 6 עד 12 ספרות:');if(code===null)return;
+ google.script.run.withSuccessHandler(()=>status('הקוד האישי עודכן.')).withFailureHandler(e=>status(e.message)).resetParticipantCode(token,id,code);
+}
+function toggleParticipantUI(id,active){
+ google.script.run.withSuccessHandler(()=>{status(active?'החשבון הופעל.':'החשבון הושבת.');loadParticipants()}).withFailureHandler(e=>status(e.message)).setParticipantActive(token,id,active);
+}
+
 function changePassword(){
  const p=document.getElementById('newPassword').value;
  google.script.run.withSuccessHandler(()=>{document.getElementById('newPassword').value='';status('הסיסמה עודכנה. בפעם הבאה יש להתחבר עם הסיסמה החדשה.')}).withFailureHandler(e=>status(e.message)).changeAdminPassword(token,p);
